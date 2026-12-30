@@ -1,0 +1,785 @@
+import { BiomeId, BiomeZone, SaveData } from '../engine/types';
+
+function borderWalls(w: number, h: number, t = 44) {
+  return [
+    { x: 0, y: 0, w, h: t },
+    { x: 0, y: h - t, w, h: t },
+    { x: 0, y: 0, w: t, h },
+    { x: w - t, y: 0, w: t, h },
+  ];
+}
+
+export function createBiomeZone(id: BiomeId, save: SaveData): BiomeZone {
+  const defeated = new Set(save.defeatedBosses);
+  const opened = new Set(save.openedChests);
+  const solved = new Set(save.solvedPuzzles);
+
+  if (id === 'sanctum') {
+    const threeCleared = defeated.has('glade') && defeated.has('sunken') && defeated.has('ember');
+    const w = 1640;
+    const h = 1140;
+    return {
+      id: 'sanctum',
+      name: '星辉圣殿 · 双界枢纽',
+      subtitle: 'ASTRAL SANCTUM',
+      width: w,
+      height: h,
+      ambientLight: '#0f172a',
+      ambientAlpha: 0.22,
+      spawnP1: { x: 760, y: 630 },
+      spawnP2: { x: 880, y: 630 },
+      walls: [
+        ...borderWalls(w, h),
+        // Decorative upper alcove walls framing the Astral Citadel portal
+        { x: 520, y: 44, w: 48, h: 170 },
+        { x: 1072, y: 44, w: 48, h: 170 },
+        // Lower sanctuary balustrades
+        { x: 260, y: 880, w: 280, h: 36 },
+        { x: 1100, y: 880, w: 280, h: 36 },
+      ],
+      hazards: [
+        { x: 110, y: 120, w: 220, h: 140, kind: 'water' },
+        { x: 1310, y: 120, w: 220, h: 140, kind: 'water' },
+      ],
+      props: [
+        { kind: 'pillar', x: 610, y: 310, scale: 1.1, radius: 18, solid: true, variant: 0 },
+        { kind: 'pillar', x: 1030, y: 310, scale: 1.1, radius: 18, solid: true, variant: 1 },
+        { kind: 'pillar', x: 560, y: 740, scale: 1.1, radius: 18, solid: true, variant: 0 },
+        { kind: 'pillar', x: 1080, y: 740, scale: 1.1, radius: 18, solid: true, variant: 1 },
+        { kind: 'torch', x: 675, y: 240, scale: 1, radius: 10, solid: false, variant: 0 },
+        { kind: 'torch', x: 965, y: 240, scale: 1, radius: 10, solid: false, variant: 1 },
+        { kind: 'torch', x: 355, y: 520, scale: 1, radius: 10, solid: false, variant: 0 },
+        { kind: 'torch', x: 1285, y: 520, scale: 1, radius: 10, solid: false, variant: 1 },
+        { kind: 'torch', x: 820, y: 895, scale: 1, radius: 10, solid: false, variant: 0 },
+        { kind: 'crystal', x: 420, y: 330, scale: 1.2, radius: 16, solid: true, variant: 0 },
+        { kind: 'crystal', x: 1220, y: 330, scale: 1.2, radius: 16, solid: true, variant: 1 },
+        { kind: 'tree', x: 190, y: 390, scale: 1.15, radius: 22, solid: true, variant: 0 },
+        { kind: 'tree', x: 1450, y: 390, scale: 1.15, radius: 22, solid: true, variant: 1 },
+      ],
+      puzzles: [
+        // Welcome co-op tutorial plates in sanctum revealing a starter relic chest!
+        {
+          id: 'sanctum_plate_sun',
+          kind: 'plate',
+          x: 690,
+          y: 805,
+          w: 0,
+          h: 0,
+          radius: 28,
+          activated: solved.has('sanctum_gate_gift'),
+          requiredElement: 'solar',
+          linkedIds: ['sanctum_plate_moon'],
+          targetGateId: 'sanctum_gate_gift',
+        },
+        {
+          id: 'sanctum_plate_moon',
+          kind: 'plate',
+          x: 950,
+          y: 805,
+          w: 0,
+          h: 0,
+          radius: 28,
+          activated: solved.has('sanctum_gate_gift'),
+          requiredElement: 'lunar',
+          linkedIds: ['sanctum_plate_sun'],
+          targetGateId: 'sanctum_gate_gift',
+        },
+        {
+          id: 'sanctum_gate_gift',
+          kind: 'gate',
+          x: 705,
+          y: 920,
+          w: 230,
+          h: 28,
+          radius: 0,
+          activated: solved.has('sanctum_gate_gift'),
+          label: '双人试炼封印 (踩亮日月符阵)',
+        },
+      ],
+      chests: [
+        {
+          id: 'sanctum_starter_chest',
+          x: 820,
+          y: 1015,
+          opened: opened.has('sanctum_starter_chest'),
+          relicId: 'gale_feather',
+          shards: 50,
+          lockedByGateId: 'sanctum_gate_gift',
+        },
+      ],
+      shrines: [
+        { id: 'sanctum_fountain', x: 820, y: 470, used: false, cooldown: 0, label: '星辉治愈圣泉' },
+      ],
+      portals: [
+        {
+          id: 'portal_glade',
+          x: 245,
+          y: 620,
+          targetBiome: 'glade',
+          targetX: 210,
+          targetY: 750,
+          label: defeated.has('glade') ? '精灵微光秘林 ✓' : 'Ⅰ. 精灵微光秘林',
+          color: '#34d399',
+          unlocked: true,
+        },
+        {
+          id: 'portal_sunken',
+          x: 1395,
+          y: 620,
+          targetBiome: 'sunken',
+          targetX: 210,
+          targetY: 750,
+          label: defeated.has('sunken') ? '沉没星渊遗迹 ✓' : 'Ⅱ. 沉没星渊遗迹',
+          color: '#38bdf8',
+          unlocked: true,
+        },
+        {
+          id: 'portal_ember',
+          x: 1185,
+          y: 780,
+          targetBiome: 'ember',
+          targetX: 220,
+          targetY: 750,
+          label: defeated.has('ember') ? '炽焰熔炉神殿 ✓' : 'Ⅲ. 炽焰熔炉神殿',
+          color: '#fb923c',
+          unlocked: true,
+        },
+        {
+          id: 'portal_astral',
+          x: 820,
+          y: 155,
+          targetBiome: 'astral',
+          targetX: 240,
+          targetY: 800,
+          label: defeated.has('astral') ? '星界苍穹圣域 ★' : '终章 · 星界苍穹圣域',
+          color: '#c084fc',
+          unlocked: threeCleared,
+          lockedReason: '需先击败三大秘境守护者（秘林、星渊、熔炉）以解除苍穹封印！',
+        },
+      ],
+      npcs: [
+        {
+          id: 'elder_lyra',
+          name: '守望长老 · 莱拉',
+          title: '星界大祭司',
+          portrait: './assets/portrait_elder.jpg',
+          x: 820,
+          y: 350,
+          color: '#065f46',
+          accent: '#fcd34d',
+          role: 'elder',
+          dialogues: [
+            {
+              id: 'intro',
+              lines: [
+                {
+                  speaker: '守望长老 · 莱拉',
+                  portrait: './assets/portrait_elder.jpg',
+                  color: '#34d399',
+                  text: '索拉里斯、露娜拉，双界星枢的平衡已被虚空日蚀撕裂！唯有日月双契同行者，才能平息四境灾厄。',
+                },
+                {
+                  speaker: '烈阳剑圣 · 索拉里斯',
+                  portrait: './assets/portrait_solaris.jpg',
+                  color: '#fbbf24',
+                  text: '放心吧长老！我的烈阳圣盾能折射星光、焚尽荆棘，只要露娜拉与我并肩作战，再强的守护者也挡不住我们！',
+                },
+                {
+                  speaker: '星辉织法者 · 露娜拉',
+                  portrait: './assets/portrait_lunara.jpg',
+                  color: '#38bdf8',
+                  text: '用我的寒星霜环冻结敌阵与熔岩，再由你挥剑引爆「熔星爆破」——或者把星光射向你的晨曦圣盾，触发折射圣光炮！',
+                },
+                {
+                  speaker: '守望长老 · 莱拉',
+                  portrait: './assets/portrait_elder.jpg',
+                  color: '#34d399',
+                  text: '先试试圣殿南方的「日月符阵」双人机关吧！按 G（手柄十字键上）可召唤伙伴协助，右侧锻造台还能强化双主角战力。',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'sanctum_forge',
+          name: '星核锻造祭坛',
+          title: '强化 & 遗物圣坛',
+          portrait: './assets/app_icon.jpg',
+          x: 1055,
+          y: 525,
+          color: '#7c2d12',
+          accent: '#fbbf24',
+          role: 'blacksmith',
+          dialogues: [],
+        },
+      ],
+      enemySpawns: [],
+      cleared: true,
+      bossDefeated: true,
+    };
+  }
+
+  if (id === 'glade') {
+    const w = 2300;
+    const h = 1480;
+    const gateOpen = solved.has('glade_boss_gate');
+    return {
+      id: 'glade',
+      name: '精灵微光秘林',
+      subtitle: 'WHISPERING GLADE',
+      width: w,
+      height: h,
+      ambientLight: '#062018',
+      ambientAlpha: 0.28,
+      spawnP1: { x: 200, y: 710 },
+      spawnP2: { x: 200, y: 790 },
+      walls: [
+        ...borderWalls(w, h),
+        // Forest canyon divider walls creating exploration paths & boss sanctuary entrance
+        { x: 640, y: 44, w: 56, h: 470 },
+        { x: 640, y: 920, w: 56, h: 516 },
+        { x: 1380, y: 44, w: 60, h: 520 },
+        { x: 1380, y: 900, w: 60, h: 536 },
+        // Ruin outcrops for cover
+        { x: 960, y: 410, w: 120, h: 48 },
+        { x: 960, y: 1010, w: 120, h: 48 },
+      ],
+      hazards: [
+        { x: 350, y: 160, w: 220, h: 170, kind: 'water' },
+        { x: 340, y: 1120, w: 230, h: 190, kind: 'water' },
+        { x: 1040, y: 115, w: 250, h: 185, kind: 'water' },
+      ],
+      props: [
+        { kind: 'tree', x: 320, y: 500, scale: 1.3, radius: 24, solid: true, variant: 0 },
+        { kind: 'tree', x: 460, y: 980, scale: 1.25, radius: 24, solid: true, variant: 1 },
+        { kind: 'tree', x: 840, y: 260, scale: 1.35, radius: 25, solid: true, variant: 0 },
+        { kind: 'tree', x: 850, y: 1220, scale: 1.3, radius: 24, solid: true, variant: 1 },
+        { kind: 'tree', x: 1260, y: 1240, scale: 1.2, radius: 23, solid: true, variant: 0 },
+        { kind: 'mushroom', x: 520, y: 580, scale: 1.2, radius: 14, solid: false, variant: 0 },
+        { kind: 'mushroom', x: 540, y: 880, scale: 1.1, radius: 14, solid: false, variant: 1 },
+        { kind: 'mushroom', x: 1250, y: 420, scale: 1.3, radius: 15, solid: false, variant: 0 },
+        { kind: 'mushroom', x: 1250, y: 1040, scale: 1.2, radius: 15, solid: false, variant: 1 },
+        { kind: 'crystal', x: 1560, y: 420, scale: 1.2, radius: 16, solid: true, variant: 0 },
+        { kind: 'crystal', x: 1560, y: 1050, scale: 1.2, radius: 16, solid: true, variant: 1 },
+        { kind: 'crate', x: 490, y: 740, scale: 1, radius: 15, solid: true, destructible: true, hp: 30, variant: 0 },
+        { kind: 'crate', x: 820, y: 730, scale: 1, radius: 15, solid: true, destructible: true, hp: 30, variant: 1 },
+        { kind: 'crate', x: 1180, y: 690, scale: 1, radius: 15, solid: true, destructible: true, hp: 30, variant: 0 },
+        { kind: 'torch', x: 1350, y: 580, scale: 1, radius: 10, solid: false, variant: 0 },
+        { kind: 'torch', x: 1350, y: 880, scale: 1, radius: 10, solid: false, variant: 1 },
+      ],
+      puzzles: [
+        // Cooperative Sun & Moon Plates unlocking Boss Gate
+        {
+          id: 'glade_plate_sun',
+          kind: 'plate',
+          x: 1160,
+          y: 520,
+          w: 0,
+          h: 0,
+          radius: 30,
+          activated: gateOpen,
+          requiredElement: 'solar',
+          linkedIds: ['glade_plate_moon'],
+          targetGateId: 'glade_boss_gate',
+        },
+        {
+          id: 'glade_plate_moon',
+          kind: 'plate',
+          x: 1160,
+          y: 940,
+          w: 0,
+          h: 0,
+          radius: 30,
+          activated: gateOpen,
+          requiredElement: 'lunar',
+          linkedIds: ['glade_plate_sun'],
+          targetGateId: 'glade_boss_gate',
+        },
+        {
+          id: 'glade_boss_gate',
+          kind: 'gate',
+          x: 1384,
+          y: 564,
+          w: 52,
+          h: 336,
+          radius: 0,
+          activated: gateOpen,
+          label: '古树圣域之门',
+        },
+      ],
+      chests: [
+        {
+          id: 'glade_chest_north',
+          x: 860,
+          y: 165,
+          opened: opened.has('glade_chest_north'),
+          relicId: 'emerald_heart',
+          shards: 65,
+        },
+        {
+          id: 'glade_chest_south',
+          x: 1030,
+          y: 1320,
+          opened: opened.has('glade_chest_south'),
+          relicId: 'sunfire_crest',
+          shards: 55,
+        },
+      ],
+      shrines: [
+        { id: 'glade_shrine', x: 1290, y: 735, used: false, cooldown: 0, label: '森灵治愈泉' },
+      ],
+      portals: [
+        {
+          id: 'glade_back',
+          x: 120,
+          y: 750,
+          targetBiome: 'sanctum',
+          targetX: 340,
+          targetY: 620,
+          label: '返回星辉圣殿',
+          color: '#fde047',
+          unlocked: true,
+        },
+      ],
+      npcs: [],
+      enemySpawns: [
+        { kind: 'bramble_stalker', x: 520, y: 650 },
+        { kind: 'bramble_stalker', x: 550, y: 820 },
+        { kind: 'spore_weaver', x: 830, y: 560 },
+        { kind: 'thorn_brute', x: 960, y: 740 },
+        { kind: 'bramble_stalker', x: 1060, y: 860 },
+        { kind: 'spore_weaver', x: 1060, y: 540 },
+        { kind: 'bramble_stalker', x: 910, y: 1260 },
+        { kind: 'thorn_brute', x: 820, y: 240 },
+      ],
+      bossSpawn: defeated.has('glade')
+        ? undefined
+        : {
+            kind: 'boss_sylvanos',
+            x: 1880,
+            y: 740,
+            arenaCenter: { x: 1860, y: 740 },
+            arenaRadius: 340,
+          },
+      cleared: defeated.has('glade'),
+      bossDefeated: defeated.has('glade'),
+    };
+  }
+
+  if (id === 'sunken') {
+    const w = 2300;
+    const h = 1480;
+    const bridgeOpen = solved.has('sunken_bridge');
+    const gateOpen = solved.has('sunken_boss_gate');
+    return {
+      id: 'sunken',
+      name: '沉没星渊遗迹',
+      subtitle: 'SUNKEN SANCTUARY',
+      width: w,
+      height: h,
+      ambientLight: '#041426',
+      ambientAlpha: 0.32,
+      spawnP1: { x: 200, y: 700 },
+      spawnP2: { x: 200, y: 790 },
+      walls: [
+        ...borderWalls(w, h),
+        { x: 1380, y: 44, w: 60, h: 520 },
+        { x: 1380, y: 900, w: 60, h: 536 },
+        { x: 920, y: 310, w: 54, h: 210 },
+        { x: 920, y: 960, w: 54, h: 210 },
+      ],
+      hazards: [
+        // Central sunken river channel crossed via cooperative prism/crystal bridge!
+        { x: 560, y: 44, w: 170, h: 1392, kind: 'water' },
+      ],
+      props: [
+        { kind: 'pillar', x: 420, y: 540, scale: 1.2, radius: 18, solid: true, variant: 0 },
+        { kind: 'pillar', x: 420, y: 940, scale: 1.2, radius: 18, solid: true, variant: 1 },
+        { kind: 'crystal', x: 840, y: 240, scale: 1.3, radius: 16, solid: true, variant: 0 },
+        { kind: 'crystal', x: 840, y: 1240, scale: 1.3, radius: 16, solid: true, variant: 1 },
+        { kind: 'pillar', x: 1180, y: 440, scale: 1.15, radius: 18, solid: true, variant: 0 },
+        { kind: 'pillar', x: 1180, y: 1040, scale: 1.15, radius: 18, solid: true, variant: 1 },
+        { kind: 'crystal', x: 1580, y: 400, scale: 1.3, radius: 16, solid: true, variant: 0 },
+        { kind: 'crystal', x: 1580, y: 1080, scale: 1.3, radius: 16, solid: true, variant: 1 },
+        { kind: 'crate', x: 450, y: 740, scale: 1, radius: 15, solid: true, destructible: true, hp: 35, variant: 0 },
+        { kind: 'crate', x: 1050, y: 740, scale: 1, radius: 15, solid: true, destructible: true, hp: 35, variant: 1 },
+      ],
+      puzzles: [
+        // Crystal Switch struck by Lunara's Starlight or Solaris's blade to summon the Energy Bridge across the canal
+        {
+          id: 'sunken_crystal_bridge',
+          kind: 'crystal_switch',
+          x: 495,
+          y: 625,
+          w: 0,
+          h: 0,
+          radius: 26,
+          activated: bridgeOpen,
+          requiredElement: 'any',
+          targetGateId: 'sunken_bridge',
+          label: '攻击充能激活星光桥',
+        },
+        {
+          id: 'sunken_bridge',
+          kind: 'bridge',
+          x: 545,
+          y: 655,
+          w: 200,
+          h: 170,
+          radius: 0,
+          activated: bridgeOpen,
+        },
+        // Dual Elemental Prisms opening Boss Gate
+        {
+          id: 'sunken_prism_solar',
+          kind: 'brazier',
+          x: 1120,
+          y: 540,
+          w: 0,
+          h: 0,
+          radius: 26,
+          activated: gateOpen,
+          requiredElement: 'solar',
+          linkedIds: ['sunken_prism_lunar'],
+          targetGateId: 'sunken_boss_gate',
+          label: '烈阳斩击点亮',
+        },
+        {
+          id: 'sunken_prism_lunar',
+          kind: 'prism',
+          x: 1120,
+          y: 940,
+          w: 0,
+          h: 0,
+          radius: 26,
+          activated: gateOpen,
+          requiredElement: 'lunar',
+          linkedIds: ['sunken_prism_solar'],
+          targetGateId: 'sunken_boss_gate',
+          label: '星辉法术折射',
+        },
+        {
+          id: 'sunken_boss_gate',
+          kind: 'gate',
+          x: 1384,
+          y: 564,
+          w: 52,
+          h: 336,
+          radius: 0,
+          activated: gateOpen,
+          label: '深渊星潮圣门',
+        },
+      ],
+      chests: [
+        {
+          id: 'sunken_chest_north',
+          x: 1090,
+          y: 190,
+          opened: opened.has('sunken_chest_north'),
+          relicId: 'prism_lens',
+          shards: 80,
+        },
+        {
+          id: 'sunken_chest_south',
+          x: 1090,
+          y: 1310,
+          opened: opened.has('sunken_chest_south'),
+          relicId: 'lunar_tear',
+          shards: 75,
+        },
+      ],
+      shrines: [
+        { id: 'sunken_shrine', x: 1290, y: 740, used: false, cooldown: 0, label: '星潮疗愈祭坛' },
+      ],
+      portals: [
+        {
+          id: 'sunken_back',
+          x: 120,
+          y: 750,
+          targetBiome: 'sanctum',
+          targetX: 1290,
+          targetY: 620,
+          label: '返回星辉圣殿',
+          color: '#fde047',
+          unlocked: true,
+        },
+      ],
+      npcs: [],
+      enemySpawns: [
+        { kind: 'tide_wraith', x: 430, y: 690 },
+        { kind: 'tide_wraith', x: 860, y: 640 },
+        { kind: 'coral_sentinel', x: 960, y: 760 },
+        { kind: 'abyss_mage', x: 1080, y: 620 },
+        { kind: 'abyss_mage', x: 1080, y: 860 },
+        { kind: 'coral_sentinel', x: 1080, y: 290 },
+        { kind: 'tide_wraith', x: 1090, y: 1200 },
+      ],
+      bossSpawn: defeated.has('sunken')
+        ? undefined
+        : {
+            kind: 'boss_thalassa',
+            x: 1880,
+            y: 740,
+            arenaCenter: { x: 1860, y: 740 },
+            arenaRadius: 340,
+          },
+      cleared: defeated.has('sunken'),
+      bossDefeated: defeated.has('sunken'),
+    };
+  }
+
+  if (id === 'ember') {
+    const w = 2300;
+    const h = 1480;
+    const gateOpen = solved.has('ember_boss_gate');
+    return {
+      id: 'ember',
+      name: '炽焰熔炉神殿',
+      subtitle: 'EMBER FORGE TEMPLE',
+      width: w,
+      height: h,
+      ambientLight: '#220906',
+      ambientAlpha: 0.3,
+      spawnP1: { x: 200, y: 700 },
+      spawnP2: { x: 200, y: 790 },
+      walls: [
+        ...borderWalls(w, h),
+        { x: 1380, y: 44, w: 60, h: 520 },
+        { x: 1380, y: 900, w: 60, h: 536 },
+        { x: 860, y: 470, w: 120, h: 50 },
+        { x: 860, y: 960, w: 120, h: 50 },
+      ],
+      hazards: [
+        // Lava pools — Lunara can freeze them temporarily with Frost Nova (Q / L1) OR cross safe central causeway!
+        { x: 470, y: 120, w: 260, h: 430, kind: 'lava' },
+        { x: 470, y: 930, w: 260, h: 430, kind: 'lava' },
+        { x: 1120, y: 110, w: 190, h: 270, kind: 'lava' },
+        { x: 1120, y: 1100, w: 190, h: 270, kind: 'lava' },
+      ],
+      props: [
+        { kind: 'torch', x: 380, y: 610, scale: 1.1, radius: 10, solid: false, variant: 0 },
+        { kind: 'torch', x: 380, y: 870, scale: 1.1, radius: 10, solid: false, variant: 1 },
+        { kind: 'pillar', x: 780, y: 610, scale: 1.2, radius: 18, solid: true, variant: 0 },
+        { kind: 'pillar', x: 780, y: 870, scale: 1.2, radius: 18, solid: true, variant: 1 },
+        { kind: 'crystal', x: 1580, y: 400, scale: 1.25, radius: 16, solid: true, variant: 0 },
+        { kind: 'crystal', x: 1580, y: 1080, scale: 1.25, radius: 16, solid: true, variant: 1 },
+        { kind: 'torch', x: 1340, y: 580, scale: 1.1, radius: 10, solid: false, variant: 0 },
+        { kind: 'torch', x: 1340, y: 890, scale: 1.1, radius: 10, solid: false, variant: 1 },
+        { kind: 'crate', x: 930, y: 740, scale: 1, radius: 15, solid: true, destructible: true, hp: 40, variant: 0 },
+      ],
+      puzzles: [
+        {
+          id: 'ember_brazier_sun',
+          kind: 'brazier',
+          x: 1040,
+          y: 560,
+          w: 0,
+          h: 0,
+          radius: 26,
+          activated: gateOpen,
+          requiredElement: 'solar',
+          linkedIds: ['ember_plate_moon'],
+          targetGateId: 'ember_boss_gate',
+          label: '烈阳火盆',
+        },
+        {
+          id: 'ember_plate_moon',
+          kind: 'plate',
+          x: 1040,
+          y: 920,
+          w: 0,
+          h: 0,
+          radius: 30,
+          activated: gateOpen,
+          requiredElement: 'lunar',
+          linkedIds: ['ember_brazier_sun'],
+          targetGateId: 'ember_boss_gate',
+        },
+        {
+          id: 'ember_boss_gate',
+          kind: 'gate',
+          x: 1384,
+          y: 564,
+          w: 52,
+          h: 336,
+          radius: 0,
+          activated: gateOpen,
+          label: '熔核霸主之门',
+        },
+      ],
+      chests: [
+        {
+          id: 'ember_chest_north',
+          x: 920,
+          y: 195,
+          opened: opened.has('ember_chest_north'),
+          relicId: 'obsidian_aegis',
+          shards: 95,
+        },
+        {
+          id: 'ember_chest_south',
+          x: 920,
+          y: 1295,
+          opened: opened.has('ember_chest_south'),
+          shards: 110,
+        },
+      ],
+      shrines: [
+        { id: 'ember_shrine', x: 1280, y: 740, used: false, cooldown: 0, label: '冰泉淬火台' },
+      ],
+      portals: [
+        {
+          id: 'ember_back',
+          x: 120,
+          y: 750,
+          targetBiome: 'sanctum',
+          targetX: 1120,
+          targetY: 960,
+          label: '返回星辉圣殿',
+          color: '#fde047',
+          unlocked: true,
+        },
+      ],
+      npcs: [],
+      enemySpawns: [
+        { kind: 'cinder_hound', x: 560, y: 690 },
+        { kind: 'cinder_hound', x: 640, y: 790 },
+        { kind: 'magma_knight', x: 920, y: 680 },
+        { kind: 'forge_pyromancer', x: 1120, y: 600 },
+        { kind: 'forge_pyromancer', x: 1120, y: 880 },
+        { kind: 'magma_knight', x: 940, y: 290 },
+        { kind: 'cinder_hound', x: 940, y: 1200 },
+      ],
+      bossSpawn: defeated.has('ember')
+        ? undefined
+        : {
+            kind: 'boss_vulcan',
+            x: 1880,
+            y: 740,
+            arenaCenter: { x: 1860, y: 740 },
+            arenaRadius: 340,
+          },
+      cleared: defeated.has('ember'),
+      bossDefeated: defeated.has('ember'),
+    };
+  }
+
+  // Final Realm: Astral Citadel
+  const w = 2460;
+  const h = 1560;
+  const gateOpen = solved.has('astral_final_gate');
+  return {
+    id: 'astral',
+    name: '星界苍穹圣域',
+    subtitle: 'ASTRAL CITADEL · FINALE',
+    width: w,
+    height: h,
+    ambientLight: '#0a061c',
+    ambientAlpha: 0.3,
+    spawnP1: { x: 220, y: 740 },
+    spawnP2: { x: 220, y: 830 },
+    walls: [
+      ...borderWalls(w, h),
+      { x: 1360, y: 44, w: 64, h: 550 },
+      { x: 1360, y: 966, w: 64, h: 550 },
+    ],
+    hazards: [
+      { x: 380, y: 90, w: 840, h: 200, kind: 'void' },
+      { x: 380, y: 1270, w: 840, h: 200, kind: 'void' },
+    ],
+    props: [
+      { kind: 'star_obelisk', x: 520, y: 520, scale: 1.35, radius: 18, solid: true, variant: 0 },
+      { kind: 'star_obelisk', x: 520, y: 1040, scale: 1.35, radius: 18, solid: true, variant: 1 },
+      { kind: 'star_obelisk', x: 980, y: 520, scale: 1.35, radius: 18, solid: true, variant: 0 },
+      { kind: 'star_obelisk', x: 980, y: 1040, scale: 1.35, radius: 18, solid: true, variant: 1 },
+      { kind: 'star_obelisk', x: 1620, y: 420, scale: 1.4, radius: 18, solid: true, variant: 0 },
+      { kind: 'star_obelisk', x: 1620, y: 1140, scale: 1.4, radius: 18, solid: true, variant: 1 },
+      { kind: 'star_obelisk', x: 2220, y: 420, scale: 1.4, radius: 18, solid: true, variant: 0 },
+      { kind: 'star_obelisk', x: 2220, y: 1140, scale: 1.4, radius: 18, solid: true, variant: 1 },
+    ],
+    puzzles: [
+      {
+        id: 'astral_plate_sun',
+        kind: 'plate',
+        x: 1150,
+        y: 620,
+        w: 0,
+        h: 0,
+        radius: 32,
+        activated: gateOpen,
+        requiredElement: 'solar',
+        linkedIds: ['astral_plate_moon'],
+        targetGateId: 'astral_final_gate',
+      },
+      {
+        id: 'astral_plate_moon',
+        kind: 'plate',
+        x: 1150,
+        y: 940,
+        w: 0,
+        h: 0,
+        radius: 32,
+        activated: gateOpen,
+        requiredElement: 'lunar',
+        linkedIds: ['astral_plate_sun'],
+        targetGateId: 'astral_final_gate',
+      },
+      {
+        id: 'astral_final_gate',
+        kind: 'gate',
+        x: 1364,
+        y: 594,
+        w: 56,
+        h: 372,
+        radius: 0,
+        activated: gateOpen,
+        label: '虚空日蚀王座之门',
+      },
+    ],
+    chests: [
+      {
+        id: 'astral_crown_chest',
+        x: 780,
+        y: 410,
+        opened: opened.has('astral_crown_chest'),
+        relicId: 'eclipse_crown',
+        shards: 140,
+      },
+    ],
+    shrines: [
+      { id: 'astral_shrine', x: 1270, y: 780, used: false, cooldown: 0, label: '星穹全满圣泉' },
+    ],
+    portals: [
+      {
+        id: 'astral_back',
+        x: 125,
+        y: 780,
+        targetBiome: 'sanctum',
+        targetX: 820,
+        targetY: 255,
+        label: '返回星辉圣殿',
+        color: '#fde047',
+        unlocked: true,
+      },
+    ],
+    npcs: [],
+    enemySpawns: [
+      { kind: 'void_acolyte', x: 640, y: 690 },
+      { kind: 'astral_knight', x: 740, y: 840 },
+      { kind: 'eclipse_wisp', x: 860, y: 650 },
+      { kind: 'astral_knight', x: 1020, y: 780 },
+      { kind: 'void_acolyte', x: 1040, y: 920 },
+    ],
+    bossSpawn: defeated.has('astral')
+      ? undefined
+      : {
+          kind: 'boss_aetherion',
+          x: 1940,
+          y: 780,
+          arenaCenter: { x: 1920, y: 780 },
+          arenaRadius: 380,
+        },
+    cleared: defeated.has('astral'),
+    bossDefeated: defeated.has('astral'),
+  };
+}

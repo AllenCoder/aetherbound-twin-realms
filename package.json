@@ -1,0 +1,53 @@
+{
+  "name": "aetherbound-twin-realms",
+  "productName": "Aetherbound Twin Realms",
+  "version": "2.0.0",
+  "description": "苍穹之契：双界秘境 — 俯视角双人合作奇幻光影动作冒险 ARPG (macOS Intel x86_64)",
+  "main": "electron/main.cjs",
+  "author": "Aetherbound Studio",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite --port 5173 --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "electron:dev": "electron .",
+    "dist:mac-x64": "npm run build && electron-builder --mac zip --x64 --publish never",
+    "dist:mac-dmg-x64": "npm run build && electron-builder --mac dmg zip --x64 --publish never",
+    "dist:mac-dir": "npm run build && electron-builder --mac dir --x64 --publish never"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.6"
+  },
+  "build": {
+    "appId": "com.aetherbound.twinrealms",
+    "productName": "Aetherbound Twin Realms",
+    "copyright": "Copyright © 2026 Aetherbound Studio",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.adventure-games",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
+  }
+}
